@@ -186,6 +186,22 @@ pub enum InitError {
     #[error(transparent)]
     Fs(#[from] FsError),
 
+    // Added by the Open Photo AI Portable fork.
+    /// The portable data folder next to the program cannot be created or written to, for example because the copy was
+    /// unpacked under `Program Files` or onto a read-only share. Never answered by falling back to the per-user folders.
+    #[error(
+        "the portable data folder {} cannot be written to ({source}); move the Open Photo AI Portable folder somewhere \
+         you can write to, such as your Documents or Desktop, or set OPAI_HOME to a writable folder",
+        path.display()
+    )]
+    PortableNotWritable {
+        /// The data folder.
+        path: PathBuf,
+        /// What the operating system said.
+        #[source]
+        source: std::io::Error,
+    },
+
     // The path is carried rather than left to the underlying error, which does not have one: `std::io::Error` says
     // `permission denied (os error 13)` and nothing about what was being written. No `#[from]`, deliberately — a bare
     // `?` is how the path gets lost, and every construction site here is next to the path it was working on.
@@ -646,6 +662,7 @@ impl InitError {
             Self::RuntimeUnavailable { .. } => "runtime_unavailable",
             Self::Fs(_) => "fs",
             Self::Io { .. } => "io",
+            Self::PortableNotWritable { .. } => "portable_not_writable",
             Self::Cancelled => "cancelled",
             Self::Stopped => "stopped",
         }

@@ -62,7 +62,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rust_sak::fs::{self, FsError};
+use rust_sak::fs::FsError;
 use thiserror::Error;
 
 pub(crate) mod format;
@@ -176,7 +176,8 @@ pub fn log_path(name: &str) -> Result<PathBuf, LogError> {
 fn log_dir(name: &str) -> Result<PathBuf, LogError> {
     // Through `rust-sak`'s non-creating `fs::user_config_dir` rather than the `mk_` variant `config::app_dir` uses,
     // which is the whole of what makes `log_path` free of side effects.
-    Ok(fs::user_config_dir(name, LOGS_DIR)?)
+    // Portable fork: through `portable::dir`, which is `fs::user_config_dir` outside portable mode.
+    Ok(crate::portable::dir(name, LOGS_DIR)?)
 }
 
 /// Installs the process's log sink and returns the path of the file it opened.

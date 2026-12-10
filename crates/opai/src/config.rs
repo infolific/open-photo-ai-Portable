@@ -15,9 +15,12 @@ use crate::error::InitError;
 ///
 /// Returns [`InitError::InvalidName`] if `name` is not a usable directory segment, and [`InitError::Fs`] if the
 /// platform has no configuration directory or it could not be created.
+///
+/// Portable fork: in portable mode this is `<data>\app` instead (see [`crate::portable`]), and a data folder that
+/// cannot be written to is [`InitError::PortableNotWritable`].
 pub(crate) fn app_dir(name: &str) -> Result<PathBuf, InitError> {
     validate_name(name)?;
-    Ok(fs::mk_user_config_dir(name, "")?)
+    crate::portable::mk_dir(name)
 }
 
 /// Deletes `%APPDATA%\<name>`, the roaming directory releases before `rust-sak` moved the configuration root to
@@ -107,10 +110,10 @@ pub(crate) fn remove_old_install_dirs(app_dir: &Path) {
 /// escape its parent, and [`InitError::Io`] if the directory could not be created.
 pub(crate) fn sub_dir(app_dir: &Path, name: &str, sub: &str) -> Result<PathBuf, InitError> {
     validate_name(name)?;
-    // The escape rule is `rust-sak`'s rather than a second copy of it here: `fs::user_config_dir` applies the same
+    // The escape rule is `rust-sak`'s rather than a second copy of it here: `fs::user_config_dir_in` applies the same
     // validation archive entries get and creates nothing, so only its verdict is taken and the path itself is rebuilt
-    // under `app_dir` — which is a temporary directory under test and the real configuration directory otherwise.
-    fs::user_config_dir(name, sub)?;
+    // under `app_dir` — which is a temporary directory under test and the real (or portable) directory otherwise.
+    fs::user_config_dir_in(app_dir, name, sub)?;
 
     let path = app_dir.join(sub);
     std::fs::create_dir_all(&path).map_err(InitError::io(&path))?;

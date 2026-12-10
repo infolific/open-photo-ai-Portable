@@ -227,6 +227,7 @@ mod live_support;
 pub mod logging;
 mod models;
 mod pipeline;
+pub mod portable;
 mod progress;
 mod providers;
 mod runtime;
@@ -311,6 +312,8 @@ pub const APP_NAME: &str = "io.vinicius.opai";
 /// `~/.config/io.vinicius.opai` on Linux. It exists for what a front end has to read before initialisation, such as
 /// the GUI's own settings file, so that file sits beside everything else this library installs and the directory is
 /// resolved in exactly one place.
+///
+/// Portable fork: in portable mode this is `<data>\app` next to the program instead (see [`portable`]).
 ///
 /// # Errors
 ///
@@ -655,8 +658,11 @@ impl Opai {
         // Resolved first: the claim below is recorded inside this directory.
         let app_dir = config::app_dir(name)?;
 
+        // Portable fork: a portable copy never touches the per-user folders, not even to clean them up.
         #[cfg(target_os = "windows")]
-        config::remove_roaming_dir(name, &app_dir);
+        if !portable::location().is_portable() {
+            config::remove_roaming_dir(name, &app_dir);
+        }
 
         // A declared identity, or `name` by default — validated either way, since the record is one line split
         // on the first space and `name` permits a space.
@@ -700,8 +706,15 @@ impl Opai {
         // `engines/`.
         let engines_dir = opai.inner.config_dir.clone();
         let app_name = name.to_string();
+        // Portable fork: the stamp also names the GPUs, so a folder moved to another PC rebuilds its TensorRT engines
+        // rather than loading ones compiled for different hardware.
+        let stamp_version = if portable::location().is_portable() {
+            format!("{};{}", deps::folders::runtime_version(), portable::machine_key(gpu::adapters(), gpu::cuda()))
+        } else {
+            deps::folders::runtime_version()
+        };
         spawn_blocking::<_, InitError, _>(move || {
-            caches::invalidate_for_runtime(&engines_dir, &app_name, &deps::folders::runtime_version())
+            caches::invalidate_for_runtime(&engines_dir, &app_name, &stamp_version)
         })
         .await??;
 
