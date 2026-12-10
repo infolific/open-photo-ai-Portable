@@ -208,7 +208,10 @@ mod tests {
 
         assert!(!outdated);
         let [line] = logged.as_slice() else { panic!("expected one warning: {logged:?}") };
-        assert!(line.contains("vegidio/open-photo-ai"), "the warning did not name the repository: {line}");
+        assert!(
+            line.contains("infolific/open-photo-ai-Portable"),
+            "the warning did not name the repository: {line}"
+        );
         assert!(line.contains("403 rate limit exceeded"), "the warning did not say why the check failed: {line}");
     }
 
@@ -254,7 +257,9 @@ mod tests {
 
         assert_eq!(cx.update(|cx| *check(cx).read(cx)), UpdateCheck::Current);
         assert!(
-            logged.iter().any(|line| line.contains("vegidio/open-photo-ai") && line.contains("runtime")),
+            logged
+                .iter()
+                .any(|line| line.contains("infolific/open-photo-ai-Portable") && line.contains("runtime")),
             "the missing runtime was not logged: {logged:?}"
         );
     }
@@ -273,7 +278,10 @@ mod tests {
         let (outdated, logged) = warnings_from(|| ask(Err("403 rate limit exceeded".to_string())));
         assert!(!outdated);
         let [line] = logged.as_slice() else { panic!("expected one warning: {logged:?}") };
-        assert!(line.contains("vegidio/open-photo-ai") && line.contains("403 rate limit exceeded"), "{line}");
+        assert!(
+            line.contains("infolific/open-photo-ai-Portable") && line.contains("403 rate limit exceeded"),
+            "{line}"
+        );
     }
 
     #[test]

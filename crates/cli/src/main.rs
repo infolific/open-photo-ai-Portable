@@ -82,6 +82,13 @@ fn main() -> ExitCode {
     // process environment.
     let prepared = unsafe { opai::prepare_library_path(opai::APP_NAME) }.map(|_| ());
 
+    // Portable fork: a portable folder that cannot be written to ends the run with a clear message rather than
+    // carrying on without a log or quietly using the per-user folders.
+    if let Err(error @ opai::InitError::PortableNotWritable { .. }) = &prepared {
+        eprintln!("opai: {error}");
+        return ExitCode::FAILURE;
+    }
+
     // Before anything this binary prints, so that a session's records begin where the session does. A failure is
     // reported and the run continues: a terminal application that cannot write a log is still a terminal application.
     if let Err(error) = opai::logging::init(opai::APP_NAME, opai::CLI) {

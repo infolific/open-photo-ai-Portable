@@ -18,13 +18,14 @@ use gpui_kit::{App, AppContext, Global};
 // time.
 macro_rules! owner {
     () => {
-        "vegidio"
+        // Portable fork: this repository's releases, not upstream's.
+        "infolific"
     };
 }
 
 macro_rules! repo {
     () => {
-        "open-photo-ai"
+        "open-photo-ai-Portable"
     };
 }
 
@@ -111,9 +112,9 @@ mod tests {
 
     #[test]
     fn each_link_opens_its_own_page() {
-        assert_eq!(Link::Repository.url(), "https://github.com/vegidio/open-photo-ai");
+        assert_eq!(Link::Repository.url(), "https://github.com/infolific/open-photo-ai-Portable");
         assert_eq!(Link::Website.url(), "https://vinicius.io");
-        assert_eq!(Link::Releases.url(), "https://github.com/vegidio/open-photo-ai/releases");
+        assert_eq!(Link::Releases.url(), "https://github.com/infolific/open-photo-ai-Portable/releases");
     }
 
     #[test]
@@ -124,8 +125,8 @@ mod tests {
 
     #[test]
     fn the_releases_compared_against_are_the_projects() {
-        assert_eq!(OWNER, "vegidio");
-        assert_eq!(REPO, "open-photo-ai");
+        assert_eq!(OWNER, "infolific");
+        assert_eq!(REPO, "open-photo-ai-Portable");
         assert_eq!(Link::Repository.url(), format!("https://github.com/{OWNER}/{REPO}"));
     }
 
@@ -147,7 +148,10 @@ mod tests {
         });
 
         let [line] = logged.as_slice() else { panic!("expected one warning: {logged:?}") };
-        assert!(line.contains("https://github.com/vegidio/open-photo-ai/releases"), "no address: {line}");
+        assert!(
+            line.contains("https://github.com/infolific/open-photo-ai-Portable/releases"),
+            "no address: {line}"
+        );
         assert!(line.contains("no application is registered for https"), "no reason: {line}");
         assert_eq!(cx.opened_url(), None, "the page also went to GPUI's opener");
     }

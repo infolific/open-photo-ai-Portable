@@ -21,7 +21,7 @@ use crate::autopilot::AutopilotModels;
 /// directory input. An existing file is never overwritten unless `--overwrite` is given: the result is numbered
 /// `_1`, `_2`, … instead.
 #[derive(Debug, Parser)]
-#[command(name = "opai", display_name = "Open Photo AI - CLI", version = opai::version(), disable_version_flag = true, override_usage = "opai <INPUT>... [OPTIONS] --output <OUTPUT>")]
+#[command(name = "opai", display_name = "Open Photo AI Portable - CLI", version = opai::version(), disable_version_flag = true, override_usage = "opai <INPUT>... [OPTIONS] --output <OUTPUT>")]
 pub struct Args {
     // Positional and first, so a bare enhancement flag is never handed an input as its model name. A user who writes
     // `opai --up photo.jpg` is told `photo.jpg` is not a model, which is clear and costs nothing.
@@ -1069,7 +1069,7 @@ mod tests {
         let error = parse("opai --version").expect_err("--version ends the parse");
 
         assert_eq!(error.kind(), ErrorKind::DisplayVersion);
-        assert_eq!(error.to_string().trim_end(), format!("Open Photo AI - CLI {}", opai::version()));
+        assert_eq!(error.to_string().trim_end(), format!("Open Photo AI Portable - CLI {}", opai::version()));
 
         let error = parse("opai -v").expect_err("-v ends the parse");
 

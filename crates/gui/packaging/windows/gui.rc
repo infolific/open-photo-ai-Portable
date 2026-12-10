@@ -32,12 +32,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "CompanyName",      "Vinicius Egidio"
-            VALUE "FileDescription",  "Open Photo AI"
+            VALUE "FileDescription",  "Open Photo AI Portable"
             VALUE "FileVersion",      OPAI_VERSION_STRING
             VALUE "InternalName",     "OpenPhotoAI.exe"
             VALUE "LegalCopyright",   "Copyright \251 Vinicius Egidio. Licensed under the AGPL-3.0."
             VALUE "OriginalFilename", "OpenPhotoAI.exe"
-            VALUE "ProductName",      "Open Photo AI"
+            VALUE "ProductName",      "Open Photo AI Portable"
             VALUE "ProductVersion",   OPAI_VERSION_STRING
         END
     END

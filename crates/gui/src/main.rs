@@ -18,5 +18,12 @@ fn main() {
     // process environment.
     let prepared = unsafe { opai::prepare_library_path(opai::APP_NAME) }.map(|_| ());
 
+    // Portable fork: a portable folder that cannot be written to is fatal and said plainly, rather than the app
+    // starting with no settings, no log and nowhere to install, or quietly using the per-user folders instead.
+    if let Err(error @ opai::InitError::PortableNotWritable { .. }) = &prepared {
+        gui_lib::report_fatal(&error.to_string());
+        std::process::exit(1);
+    }
+
     gui_lib::run(prepared)
 }

@@ -46,7 +46,8 @@ use assets::AppAssets;
 use gpui_kit::*;
 
 /// The window's title.
-const TITLE: &str = "Open Photo AI";
+// Portable fork: renamed so it is not mistaken for an official build.
+const TITLE: &str = "Open Photo AI Portable";
 
 /// The application's identifier. On Linux it is the window's Wayland
 /// `app_id` and X11 `WM_CLASS`, and it must equal the `.desktop` file's stem and `StartupWMClass` in
@@ -56,6 +57,18 @@ const APP_ID: &str = "io.vinicius.opai";
 
 /// The window's default and minimum size.
 const WINDOW_SIZE: Size<Pixels> = size(px(1280.0), px(720.0));
+
+/// Shows `message` in a native error box (and on stderr) before the application has started. Portable fork: used when
+/// the portable data folder cannot be written to.
+pub fn report_fatal(message: &str) {
+    eprintln!("opai: {message}");
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(TITLE)
+        .set_description(message)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+}
 
 /// Starts the application and blocks until it quits.
 ///
