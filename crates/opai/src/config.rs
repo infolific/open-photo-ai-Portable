@@ -302,7 +302,10 @@ mod tests {
             reason = "restoring the folder so the temporary directory can go"
         )]
         permissions.set_readonly(false);
-        std::fs::set_permissions(&locked, permissions).unwrap();
+        // Portable fork: on Windows a read-only folder can still be deleted, so it may already be gone.
+        if locked.exists() {
+            std::fs::set_permissions(&locked, permissions).unwrap();
+        }
 
         if cfg!(unix) {
             let failed = crate::logging::records(&log, "the install folder earlier releases used could not be removed");
