@@ -168,3 +168,20 @@ _package-cli base:
     if (Test-Path "{{ build_dir }}/{{ base }}.zip") { Remove-Item -Force "{{ build_dir }}/{{ base }}.zip" }
     Compress-Archive -CompressionLevel Optimal -Path "{{ build_dir }}/opai.exe" -DestinationPath "{{ build_dir }}/{{ base }}.zip"
     @echo "Packaged {{ build_dir }}/{{ base }}.zip"
+
+# Portable fork. Build the GUI and the CLI for Windows and package them as one portable zip,
+# build/OpenPhotoAI-Portable_windows_<arch>.zip, holding the folder OpenPhotoAI\ with OpenPhotoAI.exe, opai.exe,
+# portable.txt (which turns portable mode on), LICENSE and NOTICE.md.
+[windows]
+package-portable arch=host_arch: (build "gui" arch) (build "cli" arch)
+    @just _package-portable "OpenPhotoAI-Portable_windows_{{ arch }}"
+
+# Each line is its own PowerShell command, so the staging folder is spelled out on every line.
+[windows]
+_package-portable base:
+    if (Test-Path "{{ build_dir }}/portable") { Remove-Item -Recurse -Force "{{ build_dir }}/portable" }
+    New-Item -ItemType Directory -Force -Path "{{ build_dir }}/portable/OpenPhotoAI" | Out-Null
+    Copy-Item -Force "{{ build_dir }}/OpenPhotoAI.exe", "{{ build_dir }}/opai.exe", "packaging/portable/portable.txt", "LICENSE", "NOTICE.md" -Destination "{{ build_dir }}/portable/OpenPhotoAI/"
+    if (Test-Path "{{ build_dir }}/{{ base }}.zip") { Remove-Item -Force "{{ build_dir }}/{{ base }}.zip" }
+    Compress-Archive -CompressionLevel Optimal -Path "{{ build_dir }}/portable/OpenPhotoAI" -DestinationPath "{{ build_dir }}/{{ base }}.zip"
+    @echo "Packaged {{ build_dir }}/{{ base }}.zip"

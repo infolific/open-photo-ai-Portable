@@ -1,0 +1,18 @@
+Open Photo AI Portable
+
+This file turns on portable mode. While it sits next to OpenPhotoAI.exe and opai.exe, everything the
+application writes is kept in the "data" folder beside them:
+
+  data\app\    models, TensorRT engines, cache, logs, settings, the single-instance lock
+  data\deps\   ONNX Runtime, and CUDA / cuDNN / TensorRT on NVIDIA machines
+  data\temp\   temporary files
+
+Nothing is written to %LOCALAPPDATA%, %APPDATA% or %TEMP%. Copy or move the whole folder to take the
+application, its downloads and its settings with you. The folder must be writable: do not put it under
+"Program Files".
+
+Set the OPAI_HOME environment variable to keep the data somewhere else. Delete this file (and the data
+folder) to go back to the normal per-user folders.
+
+This is a modified version of Open Photo AI (https://github.com/vegidio/open-photo-ai), licensed under
+the GNU AGPL-3.0. Source code: https://github.com/infolific/open-photo-ai-Portable

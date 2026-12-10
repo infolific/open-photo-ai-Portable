@@ -1,3 +1,8 @@
+> **Open Photo AI Portable** — this repository is a modified, Windows-only portable build of
+> [Open Photo AI](https://github.com/vegidio/open-photo-ai). It is not an official build. Unzip it anywhere you can
+> write to and everything (models, GPU libraries, settings, logs) stays in the `data` folder next to the program.
+> See [NOTICE.md](NOTICE.md) for what changed and when. Licensed under AGPL-3.0 like upstream.
+
 # Open Photo AI (OPAI)
 
 <p align="center">
