@@ -15,10 +15,11 @@ use tracing::Instrument;
 use crate::analytics;
 
 /// The GitHub account the project's releases are published under.
-const OWNER: &str = "vegidio";
+// Portable fork: this repository's releases, not upstream's.
+const OWNER: &str = "infolific";
 
 /// The repository whose releases the running build is compared against.
-const REPO: &str = "open-photo-ai";
+const REPO: &str = "open-photo-ai-Portable";
 
 /// How long after launch an answer is still waited for. Later, the run goes on without the line.
 pub const WAIT: Duration = Duration::from_millis(1500);
@@ -92,8 +93,8 @@ mod tests {
 
     #[test]
     fn the_releases_compared_against_are_the_projects() {
-        assert_eq!(OWNER, "vegidio");
-        assert_eq!(REPO, "open-photo-ai");
+        assert_eq!(OWNER, "infolific");
+        assert_eq!(REPO, "open-photo-ai-Portable");
     }
 
     #[test]
@@ -109,7 +110,10 @@ mod tests {
         assert!(!outdated);
 
         let line = message(&recorded);
-        assert!(line.contains("vegidio/open-photo-ai"), "the warning did not name the repository: {line}");
+        assert!(
+            line.contains("infolific/open-photo-ai-Portable"),
+            "the warning did not name the repository: {line}"
+        );
         assert!(line.contains("403 rate limit exceeded"), "the warning did not say why the check failed: {line}");
     }
 

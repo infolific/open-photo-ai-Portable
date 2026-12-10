@@ -1,0 +1,110 @@
+name: portable
+
+# Open Photo AI Portable's only workflow: Windows x64.
+#
+# - A pull request or a manual run (workflow_dispatch): tests on Windows, then builds the portable zip and keeps it on
+#   the run page as an artifact. Nothing is published.
+# - A tag: the same, then publishes a GitHub release with the zip. The tag is the version (e.g. 26.10.0); it is stamped
+#   into Cargo.toml so the in-app update check compares against this repository's releases correctly.
+on:
+  pull_request:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust tests
+        run: cargo test --workspace --locked
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-x64
+
+      - name: Set up Just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      - name: Set app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const version = process.env.VERSION.replace(/^v/, "");
+            const pattern = /(\[workspace\.package\][^\[]*?^version = ")[^"]*(")/m;
+            const before = fs.readFileSync("Cargo.toml", "utf8");
+            if (!pattern.test(before)) throw new Error("no version found in Cargo.toml");
+            fs.writeFileSync("Cargo.toml", before.replace(pattern, (_, head, tail) => head + version + tail));
+          '
+          grep -n '^version = ' Cargo.toml
+
+      - name: Build and package
+        run: just package-portable x64
+
+      - name: Save artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenPhotoAI-Portable_windows_x64
+          path: build/OpenPhotoAI-Portable_windows_x64.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: OpenPhotoAI-Portable_windows_x64
+          path: dist
+
+      # GitHub attaches the tagged source code to every release, which is what the AGPL asks of a distributed build.
+      - name: Create release
+        uses: ncipollo/release-action@v1
+        with:
+          name: Open Photo AI Portable ${{ github.ref_name }}
+          tag: ${{ github.ref_name }}
+          generateReleaseNotes: true
+          replacesArtifacts: true
+          artifacts: dist/*.zip

@@ -590,7 +590,7 @@ mod tests {
         cx.simulate_click(at, Default::default());
         cx.run_until_parked();
 
-        assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/vegidio/open-photo-ai/releases"));
+        assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/infolific/open-photo-ai-Portable/releases"));
         assert!(cx.debug_bounds("navbar-update").is_some(), "the button went away when pressed");
         assert_eq!(recording.recorded().sent_names(), ["update_opened"]);
     }
@@ -610,8 +610,10 @@ mod tests {
         });
 
         assert!(
-            logged.iter().any(|line| line.contains("https://github.com/vegidio/open-photo-ai/releases")
-                && line.contains("no handler for https")),
+            logged
+                .iter()
+                .any(|line| line.contains("https://github.com/infolific/open-photo-ai-Portable/releases")
+                    && line.contains("no handler for https")),
             "the failure was not logged: {logged:?}"
         );
         assert_eq!(cx.debug_bounds("navbar-update"), Some(before), "the button moved or went away");

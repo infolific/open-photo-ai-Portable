@@ -18,7 +18,7 @@
 //! whole batch, and the summary follows it:
 //!
 //! ```text
-//! 💡 New update available: download at https://github.com/vegidio/open-photo-ai  <- only when a newer release is
+//! 💡 New update available: download at https://github.com/infolific/open-photo-ai-Portable  <- only when a newer release is
 //!                                                                                   published, then a blank line
 //! 💾 Downloading dependency ONNX Runtime... ✓ 100% Complete  <- only when a dependency is downloaded; a spinner
 //!                                                               turns until it reaches 100%
@@ -81,6 +81,13 @@ fn main() -> ExitCode {
     // SAFETY: the first statement of `main`, so no thread but this one exists and nothing has yet read or written the
     // process environment.
     let prepared = unsafe { opai::prepare_library_path(opai::APP_NAME) }.map(|_| ());
+
+    // Portable fork: a portable folder that cannot be written to ends the run with a clear message rather than
+    // carrying on without a log or quietly using the per-user folders.
+    if let Err(error @ opai::InitError::PortableNotWritable { .. }) = &prepared {
+        eprintln!("opai: {error}");
+        return ExitCode::FAILURE;
+    }
 
     // Before anything this binary prints, so that a session's records begin where the session does. A failure is
     // reported and the run continues: a terminal application that cannot write a log is still a terminal application.

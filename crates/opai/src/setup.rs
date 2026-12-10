@@ -398,11 +398,14 @@ fn joined<T>(joined: Result<Result<T, InitError>, tokio::task::JoinError>) -> Re
 
 /// The dependency root under the user's configuration directory, created if it is missing.
 ///
+/// Portable fork: `<data>\deps` in portable mode (see [`crate::portable`]), so the runtime and GPU libraries are not
+/// shared with other applications and travel with the folder.
+///
 /// # Errors
 ///
 /// [`InitError::Fs`] if the platform has no configuration directory or the root could not be created.
 pub(crate) fn dependency_root() -> Result<PathBuf, InitError> {
-    Ok(rust_sak::fs::mk_user_config_dir(folders::ROOT, "")?)
+    crate::portable::mk_dir(folders::ROOT)
 }
 
 /// The version folders of every dependency under `root`, in install order, whether or not they are installed.

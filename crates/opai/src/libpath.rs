@@ -31,6 +31,9 @@ const REEXEC_GUARD: &str = "OPAI_REEXEC";
 /// (a CUDA probe starts threads), so a machine without one keeps three empty folders in the shared root. `name` is the application's, validated as [`Opai::initialize`](crate::Opai::initialize)
 /// validates it; the folders are the dependency root's and the same for every application.
 ///
+/// Portable fork: in portable mode (the default) the folders are under `<data>\deps`, the data folder is checked to be writable
+/// ([`InitError::PortableNotWritable`] if not), and `TEMP`/`TMP` (`TMPDIR` off Windows) are pointed at `<data>\temp`.
+///
 /// # Safety
 ///
 /// Must be called before any other thread exists — the first statement of `main`. It mutates the process environment,
@@ -43,6 +46,16 @@ const REEXEC_GUARD: &str = "OPAI_REEXEC";
 /// **not** an error: it is reported and the folders are returned as though there had been nothing to restart for.
 pub unsafe fn prepare_library_path(name: &str) -> Result<Vec<PathBuf>, InitError> {
     config::validate_name(name)?;
+
+    // Portable fork: decide the data folder first (no threads, no network), refuse one that cannot be written to, and
+    // keep the process's temporary files inside it.
+    let location = crate::portable::location();
+    if let Some(data) = location.root() {
+        crate::portable::ensure_writable(data)?;
+        // SAFETY: forwarded from this function's own contract — the first statement of `main`, no other thread.
+        unsafe { crate::portable::redirect_temp(location) }?;
+    }
+
     let root = crate::setup::dependency_root()?;
     let dirs = crate::setup::dependency_dirs(&root);
 

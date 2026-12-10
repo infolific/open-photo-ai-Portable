@@ -196,7 +196,7 @@ pub fn processor_line(provider: ExecutionProvider, quality: Quality, color: bool
 }
 
 /// Where a newer release is downloaded from, as the update line names it.
-pub const RELEASES_URL: &str = "https://github.com/vegidio/open-photo-ai";
+pub const RELEASES_URL: &str = "https://github.com/infolific/open-photo-ai-Portable";
 
 /// `💡 New update available: download at <RELEASES_URL>`, all yellow, with the URL underlined. Static, not pulsing as
 /// the GUI's button does: anything printed below it leaves it out of reach of a redraw.
@@ -637,7 +637,7 @@ mod tests {
     fn the_update_line_without_colour_is_its_exact_text() {
         let line = update_line(false);
 
-        assert_eq!(line, "💡 New update available: download at https://github.com/vegidio/open-photo-ai");
+        assert_eq!(line, "💡 New update available: download at https://github.com/infolific/open-photo-ai-Portable");
         assert!(!line.contains('\x1b'), "{line:?}");
     }
 
