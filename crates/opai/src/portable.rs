@@ -5,18 +5,21 @@
 //! it beside the program instead:
 //!
 //! ```text
-//! OpenPhotoAI\  OpenPhotoAI.exe  opai.exe  portable.txt
+//! OpenPhotoAI\  OpenPhotoAI.exe  opai.exe
 //!   data\app\   models, engines, cache, logs, gui-settings.json, instance.lock
 //!   data\deps\  onnx, cuda, cudnn, tensorrt
 //!   data\temp\  the process's temporary files
 //! ```
 //!
-//! The choice, made once per process by [`location`] and in this order:
+//! Portable mode is the default: nothing has to be placed next to the program to turn it on. The choice, made once per
+//! process by [`location`]:
 //!
 //! 1. `OPAI_HOME` set to a non-empty path: that folder is the data folder. A relative path is taken relative to the
 //!    program's folder.
-//! 2. `portable.txt` next to the program, or a `data` folder next to it: `<program folder>\data`.
-//! 3. Otherwise the platform's per-user folders, exactly as upstream.
+//! 2. Otherwise `<program folder>\data`, created on first launch.
+//!
+//! Upstream's per-user folders ([`Location::Standard`]) are used only if the program's own path cannot be determined,
+//! which the operating system practically never refuses.
 //!
 //! It touches neither the network nor any thread, so it is safe inside
 //! [`prepare_library_path`](crate::prepare_library_path), the first statement of `main`.
@@ -32,10 +35,7 @@ use rust_sak::fs;
 
 use crate::error::InitError;
 
-/// The file whose presence next to the program turns portable mode on. Its contents are ignored.
-pub const MARKER_FILE: &str = "portable.txt";
-
-/// The data folder's name next to the program. Its presence alone also turns portable mode on.
+/// The data folder's name next to the program.
 pub const DATA_DIR: &str = "data";
 
 /// The variable that names the data folder explicitly, overriding everything else.
@@ -55,16 +55,14 @@ pub const TEMP_SUB: &str = "temp";
 pub enum Reason {
     /// [`HOME_ENV`] names the data folder.
     Env,
-    /// [`MARKER_FILE`] is next to the program.
-    Marker,
-    /// A [`DATA_DIR`] folder is next to the program.
-    DataFolder,
+    /// The default: [`DATA_DIR`] next to the program.
+    Default,
 }
 
 /// Where the application keeps its data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Location {
-    /// The platform's per-user folders, as upstream.
+    /// The platform's per-user folders, as upstream. Only when the program's folder is unknown.
     Standard,
     /// A portable data folder.
     Portable {
@@ -103,19 +101,10 @@ pub fn resolve(exe_dir: Option<&Path>, home: Option<&OsStr>) -> Location {
         return Location::Portable { root, reason: Reason::Env };
     }
 
-    let Some(exe_dir) = exe_dir else {
-        return Location::Standard;
-    };
-
-    let reason = if exe_dir.join(MARKER_FILE).is_file() {
-        Reason::Marker
-    } else if exe_dir.join(DATA_DIR).is_dir() {
-        Reason::DataFolder
-    } else {
-        return Location::Standard;
-    };
-
-    Location::Portable { root: exe_dir.join(DATA_DIR), reason }
+    match exe_dir {
+        Some(exe_dir) => Location::Portable { root: exe_dir.join(DATA_DIR), reason: Reason::Default },
+        None => Location::Standard,
+    }
 }
 
 /// The location this process uses, decided on first use and the same for the rest of the process.
@@ -238,9 +227,21 @@ mod tests {
     }
 
     #[test]
-    fn without_a_marker_the_standard_folders_are_used() {
+    fn portable_mode_is_the_default_with_nothing_next_to_the_program() {
         let dir = exe_dir();
-        assert_eq!(resolve(Some(dir.path()), None), Location::Standard);
+
+        let location = resolve(Some(dir.path()), None);
+
+        assert_eq!(location, Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Default });
+        // Deciding creates nothing.
+        assert!(!dir.path().join(DATA_DIR).exists());
+    }
+
+    #[test]
+    fn an_existing_data_folder_is_used() {
+        let dir = exe_dir();
+        std::fs::create_dir(dir.path().join(DATA_DIR)).unwrap();
+        assert_eq!(resolve(Some(dir.path()), None).root(), Some(dir.path().join(DATA_DIR).as_path()));
     }
 
     #[test]
@@ -249,38 +250,8 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_file_selects_the_data_folder_next_to_the_program() {
+    fn the_environment_variable_overrides_the_default() {
         let dir = exe_dir();
-        std::fs::write(dir.path().join(MARKER_FILE), b"").unwrap();
-
-        let location = resolve(Some(dir.path()), None);
-
-        assert_eq!(location, Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Marker });
-        // Deciding creates nothing.
-        assert!(!dir.path().join(DATA_DIR).exists());
-    }
-
-    #[test]
-    fn a_data_folder_alone_selects_portable_mode() {
-        let dir = exe_dir();
-        std::fs::create_dir(dir.path().join(DATA_DIR)).unwrap();
-
-        let location = resolve(Some(dir.path()), None);
-
-        assert_eq!(location, Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::DataFolder });
-    }
-
-    #[test]
-    fn a_marker_that_is_a_folder_does_not_count() {
-        let dir = exe_dir();
-        std::fs::create_dir(dir.path().join(MARKER_FILE)).unwrap();
-        assert_eq!(resolve(Some(dir.path()), None), Location::Standard);
-    }
-
-    #[test]
-    fn the_environment_variable_overrides_the_marker() {
-        let dir = exe_dir();
-        std::fs::write(dir.path().join(MARKER_FILE), b"").unwrap();
         let home = exe_dir();
 
         let location = resolve(Some(dir.path()), Some(home.path().as_os_str()));
@@ -298,13 +269,16 @@ mod tests {
     #[test]
     fn an_empty_environment_variable_is_ignored() {
         let dir = exe_dir();
-        assert_eq!(resolve(Some(dir.path()), Some(OsStr::new(""))), Location::Standard);
+        assert_eq!(
+            resolve(Some(dir.path()), Some(OsStr::new(""))),
+            Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Default }
+        );
     }
 
     #[test]
     fn portable_folders_are_app_and_deps_inside_the_data_folder() {
         let dir = exe_dir();
-        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Marker };
+        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Default };
 
         let app = mk_dir_in(&location, crate::APP_NAME).unwrap();
         let deps = mk_dir_in(&location, crate::deps::folders::ROOT).unwrap();
@@ -326,7 +300,7 @@ mod tests {
     #[test]
     fn a_portable_lookup_cannot_escape_the_data_folder() {
         let dir = exe_dir();
-        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Marker };
+        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Default };
         assert!(dir_in(&location, crate::APP_NAME, "../../escape").is_err());
         assert!(dir_in(&location, "../escape", "").is_err());
     }
@@ -344,7 +318,7 @@ mod tests {
         // A file where the data folder has to go fails on every platform, without needing permissions to set up.
         let dir = exe_dir();
         std::fs::write(dir.path().join(DATA_DIR), b"not a folder").unwrap();
-        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Marker };
+        let location = Location::Portable { root: dir.path().join(DATA_DIR), reason: Reason::Default };
 
         let error = mk_dir_in(&location, crate::APP_NAME).unwrap_err();
 

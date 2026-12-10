@@ -9,8 +9,8 @@ official build and is not supported by the upstream author. Its complete source 
 
 Based on upstream commit `afcbec5` (2026-12-07, version 26.10.0). Modified starting 2026-12-10:
 
-- **Portable mode** (`crates/opai/src/portable.rs`): when `portable.txt` or a `data` folder is next to the program, or
-  `OPAI_HOME` is set, every file the application writes goes to `data\app` (models, engines, cache, logs, settings,
+- **Portable mode, always on** (`crates/opai/src/portable.rs`): every file the application writes goes to the `data`
+  folder next to the program (or to `OPAI_HOME` when it is set): `data\app` (models, engines, cache, logs, settings,
   instance lock), `data\deps` (ONNX Runtime, CUDA, cuDNN, TensorRT) and `data\temp`, instead of `%LOCALAPPDATA%`.
   A data folder that cannot be written to is reported as an error and the application stops; it never falls back to
   the per-user folders. The cleanup of the old `%APPDATA%` folder is skipped in portable mode, and the TensorRT

@@ -45,7 +45,8 @@ fn app_dir_is_the_directory_an_initialized_handle_reports() {
     // every launch of either front end creates anyway, and nothing is written inside it.
     let dir = app_dir().unwrap();
 
-    assert_eq!(dir, rust_sak::fs::user_config_dir(APP_NAME, "").unwrap());
+    // Portable fork: resolved through the same portable lookup, `<program folder>/data/app` by default.
+    assert_eq!(dir, crate::portable::dir(APP_NAME, "").unwrap());
     assert!(dir.is_dir());
 }
 

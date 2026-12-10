@@ -31,7 +31,7 @@ const REEXEC_GUARD: &str = "OPAI_REEXEC";
 /// (a CUDA probe starts threads), so a machine without one keeps three empty folders in the shared root. `name` is the application's, validated as [`Opai::initialize`](crate::Opai::initialize)
 /// validates it; the folders are the dependency root's and the same for every application.
 ///
-/// Portable fork: in portable mode the folders are under `<data>\deps`, the data folder is checked to be writable
+/// Portable fork: in portable mode (the default) the folders are under `<data>\deps`, the data folder is checked to be writable
 /// ([`InitError::PortableNotWritable`] if not), and `TEMP`/`TMP` (`TMPDIR` off Windows) are pointed at `<data>\temp`.
 ///
 /// # Safety
