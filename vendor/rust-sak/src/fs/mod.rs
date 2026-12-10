@@ -1,3 +1,6 @@
+// Modified by the Open Photo AI Portable fork (2026-12-10): exports the root-taking `*_in` helpers. See
+// vendor/rust-sak/PORTABLE-CHANGES.md.
+
 //! Filesystem helpers and hardened archive extraction.
 //!
 //! Two groups of things live here. The first is the small filesystem chores an application repeats everywhere:
@@ -82,7 +85,7 @@ pub use list_options::ListOptions;
 pub use list_path::list_path;
 pub use mk_temp_dir::{mk_temp_dir, mk_temp_dir_in};
 pub use mk_temp_file::{mk_temp_file, mk_temp_file_in};
-pub use mk_user_config_dir::mk_user_config_dir;
+pub use mk_user_config_dir::{mk_user_config_dir, mk_user_config_dir_in};
 pub use mk_user_config_file::mk_user_config_file;
 pub use mk_user_documents_dir::mk_user_documents_dir;
 pub use move_files::move_files;
@@ -93,8 +96,10 @@ pub use trashed::Trashed;
 pub use un7zip::un7zip;
 pub use untar_xz::untar_xz;
 pub use unzip::unzip;
-pub use user_config_dir::user_config_dir;
+pub use user_config_dir::{user_config_dir, user_config_dir_in};
 pub use user_documents_dir::user_documents_dir;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_in;

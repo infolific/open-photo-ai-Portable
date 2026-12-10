@@ -1,3 +1,6 @@
+// Modified by the Open Photo AI Portable fork (2026-12-10): added the root-taking `*_in` variant below. See
+// vendor/rust-sak/PORTABLE-CHANGES.md.
+
 use std::path::{Path, PathBuf};
 
 use super::Result;
@@ -19,4 +22,19 @@ use super::user_dir::{CONFIG_DIR_MODE, mk_user_dir_at};
 /// [`FsError::Io`](super::FsError::Io) if the directory could not be created.
 pub fn mk_user_config_dir(name: &str, sub_path: impl AsRef<Path>) -> Result<PathBuf> {
     mk_user_dir_at(&config_root()?, name, sub_path.as_ref(), CONFIG_DIR_MODE)
+}
+
+/// Creates an application's directory under an explicit `root`, including any missing parents, and returns its path.
+///
+/// The same as [`mk_user_config_dir`] with the caller choosing the root instead of the platform; the path is the one
+/// [`user_config_dir_in`](super::user_config_dir_in) computes, so the same validation applies and nothing outside
+/// `root` can be named. `root` itself is created if it is missing.
+///
+/// # Errors
+///
+/// Returns [`FsError::EmptyName`](super::FsError::EmptyName) if `name` is empty,
+/// [`FsError::IllegalPath`](super::FsError::IllegalPath) if `name` or `sub_path` could escape `root`, and
+/// [`FsError::Io`](super::FsError::Io) if the directory could not be created.
+pub fn mk_user_config_dir_in(root: impl AsRef<Path>, name: &str, sub_path: impl AsRef<Path>) -> Result<PathBuf> {
+    mk_user_dir_at(root.as_ref(), name, sub_path.as_ref(), CONFIG_DIR_MODE)
 }
