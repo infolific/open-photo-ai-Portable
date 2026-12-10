@@ -3,6 +3,8 @@
 # without it Cargo falls back to resolver 1 and warns.
 resolver = "3"
 members = ["crates/opai", "crates/imaging", "crates/cli", "crates/gui", "crates/perf"]
+# The vendored rust-sak is its own workspace (it has a `macros` member), so it is kept out of this one.
+exclude = ["vendor/rust-sak"]
 
 [workspace.package]
 # CalVer (YY.M.MICRO), continuing the Go app's scheme: it shipped 25.12.0, so this stays ahead and a
@@ -12,7 +14,7 @@ version = "26.10.0"
 edition = "2024"
 authors = ["Vinicius Egidio"]
 license = "AGPL-3.0"
-repository = "https://github.com/vegidio/open-photo-ai"
+repository = "https://github.com/infolific/open-photo-ai-Portable"
 # No `rust-version` pin: an application makes no MSRV commitment.
 
 [workspace.lints.rust]
@@ -45,3 +47,9 @@ opt-level = 2
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# Portable fork: rust-sak is vendored with `git subtree` under vendor/rust-sak so it can be changed. This one override
+# covers every crate that names the git dependency. Update with:
+#   git subtree pull --prefix vendor/rust-sak https://github.com/vegidio/rust-sak.git <tag> --squash
+[patch."https://github.com/vegidio/rust-sak"]
+rust-sak = { path = "vendor/rust-sak" }
