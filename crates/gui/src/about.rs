@@ -416,7 +416,7 @@ mod tests {
 
     #[test]
     fn the_links_open_their_addresses_under_their_labels() {
-        assert_eq!(Link::Repository.url(), "https://github.com/vegidio/open-photo-ai");
+        assert_eq!(Link::Repository.url(), "https://github.com/infolific/open-photo-ai-Portable");
         assert_eq!(label(Link::Repository), "Github");
         assert_eq!(Link::Website.url(), "https://vinicius.io");
         assert_eq!(label(Link::Website), "vinicius.io");
