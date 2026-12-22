@@ -202,7 +202,7 @@ fn save_at_a_webp_draft_of_seventy_commits_it_and_writes_at_seventy(cx: &mut Tes
     scripted.last_export(|asked| {
         assert_eq!(asked.request.quality, Some(70.0));
         assert_eq!(asked.request.format, ExportFormat::Webp);
-        assert_eq!(asked.request.destination, Path::new("/p/a.webp"));
+        assert_eq!(asked.request.destination, Path::new("/p/a.enhanced.0.webp"));
     });
 }
 
