@@ -60,7 +60,7 @@ opai *.jpg --dn -o enhanced
 # Upscale a whole tree of photos, mirroring its folders, and save everything as WebP
 opai photos -r --up --format webp -o photos-large
 
-# Denoise a directory in place, replacing each photo with its result
+# Denoise a directory, writing each result beside its photo and replacing earlier results
 opai photos --dn --overwrite -o photos
 
 # Upscale on the CPU only, e.g. to rule out a GPU problem
@@ -103,14 +103,14 @@ The format every result is written in. Only accepted when the output is a **dire
 
 | Value | Result |
 |-------|--------|
-| `preserve` (default) | Each image keeps its own format and extension, written in lowercase (`a.JPG` gives `a.jpg`). Camera RAW (and anything else `opai` can't write) is saved as TIFF. |
+| `preserve` (default) | Each image keeps its own format and extension, written in lowercase (`a.JPG` gives `a.enhanced.0.jpg`). Camera RAW (and anything else `opai` can't write) is saved as TIFF. |
 | `avif`, `bmp`, `gif`, `heic`, `jpeg`, `png`, `tiff`, `webp` | Every result in this format. JPEG is saved with the extension `.jpg`. |
 
 The value is case-insensitive, and `jpg`, `tif` and `heif` are accepted for `jpeg`, `tiff` and `heic`.
 
 ### `--prefix <TEXT>`, `--suffix <TEXT>`
 
-Text added before and after each image's name, before the extension: `--prefix new- --suffix -opai` turns `beach.jpg` into `new-beach-opai.jpg`. Only accepted when the output is a **directory**. Both are empty by default.
+Text added before and after each image's name, before the descriptor and version: `--prefix new- --suffix -opai` turns `beach.jpg` into `new-beach-opai.enhanced.0.jpg`. Only accepted when the output is a **directory**. Both are empty by default.
 
 ### `--overwrite`
 
@@ -172,18 +172,18 @@ To write into a new directory whose name ends in an image extension, create it f
 
 Under an output directory:
 
-- **An image found in a directory input** is written at its path relative to that input. With `opai photos -r --up -o out`, `photos/a.jpg` becomes `out/a.jpg` and `photos/2024/summer/b.jpg` becomes `out/2024/summer/b.jpg`. Missing folders are created.
-- **A file named as an input** goes directly into the output directory. `opai trips/2024/a.jpg home/b.jpg --up -o out` writes `out/a.jpg` and `out/b.jpg`.
+- **An image found in a directory input** is written at its path relative to that input. With `opai photos -r --up -o out`, `photos/a.jpg` becomes `out/a.enhanced.0.jpg` and `photos/2024/summer/b.jpg` becomes `out/2024/summer/b.enhanced.0.jpg`. Missing folders are created.
+- **A file named as an input** goes directly into the output directory. `opai trips/2024/a.jpg home/b.jpg --up -o out` writes `out/a.enhanced.0.jpg` and `out/b.enhanced.0.jpg`.
 - **The output directory is never taken as input.** `opai photos -r --up -o photos/enhanced` skips everything already in `photos/enhanced`, so a rerun doesn't enhance its own earlier results. (A file inside it that you name explicitly is still enhanced.)
 - **In place:** with `-o` naming the input directory itself (`opai photos --dn -o photos`), each result lands beside its source.
 
-The file name is the same one the GUI's export would use: the prefix, the source's name, the suffix, and the extension of the [`--format`](#--format-format-default-preserve) chosen.
+The file name is the same one the GUI's export would use, in the form `basename.descriptor.version.extension`: `photo.dng` becomes `photo.enhanced.0.tiff`. The basename is the source's name without its extension, with any prefix and suffix around it; the descriptor is `enhanced`; the version starts at `0`; and the extension is that of the [`--format`](#--format-format-default-preserve) chosen. An output **file** is written under exactly the name you give.
 
 ### Numbering and `--overwrite`
 
-**Without `--overwrite`**, a file that already exists at a destination is kept, and the result is written to the first free name made by adding `_1`, `_2`, … up to `_999` before the extension, exactly as the GUI's export does. This applies to an output file too: if `out.png` exists, `opai photo.jpg --up -o out.png` writes `out_1.png`. Two inputs with the same name going to the same place (`opai one/a.jpg two/a.jpg --up -o out`) give `out/a.jpg` and `out/a_1.jpg`. In place, each result is numbered beside its source (`photos/a_1.jpg`).
+**Without `--overwrite`**, a file that already exists at a destination is kept, and the result is written under the next free version, exactly as the GUI's export does: if `a.enhanced.0.jpg` exists, the result is `a.enhanced.1.jpg`, and so on for up to 999 more. An output file you named without a descriptor and version gets `_1`, `_2`, … up to `_999` before the extension instead: if `out.png` exists, `opai photo.jpg --up -o out.png` writes `out_1.png`. Two inputs with the same name going to the same place (`opai one/a.jpg two/a.jpg --up -o out`) give `out/a.enhanced.0.jpg` and `out/a.enhanced.1.jpg`.
 
-**With `--overwrite`**, the existing file is replaced, without a prompt. The new file is written under a hidden name beside it first, and only renamed over it once it's complete, so a failed or stopped write leaves the original exactly as it was and nothing beside it. This makes in-place enhancement safe: `opai photos --dn --overwrite -o photos` replaces each photo with its denoised result, in its own format. This works when the result's name is the source's own name: the name follows the [export rule](#--format-format-default-preserve), so the extension is written in lowercase and camera RAW becomes TIFF. A camera RAW source (`b.nef`) keeps its file and gets `b.tiff` beside it. An uppercase extension (`a.JPG`) is written as `a.jpg`, which replaces the source on a filesystem that ignores case (the macOS and Windows defaults) but sits beside it on one that doesn't (most Linux filesystems). With two inputs writing to the same name, the second result replaces the first.
+**With `--overwrite`**, the existing file is replaced, without a prompt. The new file is written under a hidden name beside it first, and only renamed over it once it's complete, so a failed or stopped write leaves the original exactly as it was and nothing beside it. Under an output directory this replaces earlier results, not your photos: `opai photos --dn --overwrite -o photos` writes `a.enhanced.0.jpg` beside `a.jpg`, and running it again replaces `a.enhanced.0.jpg`. To replace a photo itself, name it as the output file: `opai a.jpg --dn --overwrite -o a.jpg`. With two inputs writing to the same name, the second result replaces the first.
 
 For a single image, the summary line names the file actually written, including its number (`file saved at out_1.png`). For a batch, the [log file](#log-file) records each file written.
 
@@ -570,7 +570,7 @@ Press **Ctrl-C** at any time to stop.
 - **While enhancing:** the run stops at the next safe point. Nothing is written for the image being enhanced, and its row reads `🧨 [ 42%] Stopped enhancing <path>`, keeping the percentage it had reached. No image after it is started. Files already written for earlier images are **kept**, and the summary says how many. The reasons of any images that failed before the stop are listed, then the line `🧨 stopped: nothing more was written` is printed. Exit code: `130`, even if images failed before the stop.
 - **While downloading dependencies:** the download stops. Next time, it resumes from where it left off instead of starting over. Nothing is written. Exit code: `130`.
 
-A file that the stopped image would have replaced with `--overwrite`, including its own source in place, is left exactly as it was, with no hidden file beside it.
+A file that the stopped image would have replaced with `--overwrite`, including its own source, is left exactly as it was, with no hidden file beside it.
 
 ## Exit codes
 
@@ -628,7 +628,7 @@ What's in it that the terminal doesn't show:
 | `🧨 an output file takes exactly one input file; …`                            | `-o` names a file, but there are several inputs or a directory input. Give a directory instead. |
 | `🧨 --suffix needs an output directory; …`                                     | `--format`, `--prefix` and `--suffix` only work when `-o` is a directory. |
 | `🧨 cannot write into out: it is a file, not a directory, …`                   | `-o` would be a directory, but a file already exists there. |
-| `🧨 cannot write out/a.png: …`                                                 | The result couldn't be written there: the directory is missing or not writable, or every numbered name up to `_999` is taken. |
+| `🧨 cannot write out/a.png: …`                                                 | The result couldn't be written there: the directory is missing or not writable, or all 999 numbered names are taken. |
 | `🧨 Open Photo AI is already running …; close it and try again`                | Another `opai` process or the GUI is running. Close it and try again. |
 | `🧨 the processor … is not available on this machine; use …`                   | This machine doesn't offer the processor given with `-p` (for example, no supported NVIDIA GPU for `cuda`). Use one of the processors listed, or leave `-p` out. Exit code `2`. |
 | `🧨 [ 42%] Failed to enhance photos/b.jpg`                                      | That image failed; the rest of the batch went on. Its reason is listed under the view when the run ends. |

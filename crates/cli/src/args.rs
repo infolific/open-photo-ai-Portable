@@ -18,8 +18,8 @@ use crate::autopilot::AutopilotModels;
 ///
 /// The output is a file when its extension names a format opai writes and it is not an existing directory; it then
 /// takes exactly one input photograph. Any other output is a directory, created if missing, that mirrors each
-/// directory input. An existing file is never overwritten unless `--overwrite` is given: the result is numbered
-/// `_1`, `_2`, … instead.
+/// directory input. An existing file is never overwritten unless `--overwrite` is given: the result takes
+/// the next free version (`photo.enhanced.1.jpg`) instead, or `_1`, `_2`, … after an output file's name.
 #[derive(Debug, Parser)]
 #[command(name = "opai", display_name = "Open Photo AI - CLI", version = opai::version(), disable_version_flag = true, override_usage = "opai <INPUT>... [OPTIONS] --output <OUTPUT>")]
 pub struct Args {
@@ -64,7 +64,7 @@ pub struct Args {
     #[arg(long, value_name = "TEXT", allow_hyphen_values = true)]
     pub prefix: Option<String>,
 
-    /// Written after each source's name, before the extension, under an output directory.
+    /// Written after each source's name, before `.enhanced.0`, under an output directory.
     #[arg(long, value_name = "TEXT", allow_hyphen_values = true)]
     pub suffix: Option<String>,
 

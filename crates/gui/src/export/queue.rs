@@ -177,7 +177,7 @@ mod tests {
 
         let facts =
             describe(&beach, Some((1000, 800)), &[upscale], &naming("new-", "-opai", ExportFormat::Webp.into()));
-        assert_eq!(facts.name, "new-beach-opai.webp");
+        assert_eq!(facts.name, "new-beach-opai.enhanced.0.webp");
         assert_eq!(facts.format, ExportFormat::Webp);
         assert_eq!(facts.dimensions, Some(("1000 x 800".into(), "2000 x 1600".into())));
         assert_eq!(facts.types, ("JPG".into(), "WEBP".into()));
@@ -189,7 +189,7 @@ mod tests {
         let mut shot = test_record("/photos/shot.nef", 6000, 4000);
         shot.size = None;
         let facts = describe(&shot, Some((6000, 4000)), &[], &naming("", "", FormatChoice::Preserve));
-        assert_eq!(facts.name, "shot.tiff");
+        assert_eq!(facts.name, "shot.enhanced.0.tiff");
         assert_eq!(facts.types, ("NEF".into(), "TIFF".into()));
         assert_eq!(facts.dimensions, Some(("6000 x 4000".into(), "6000 x 4000".into())));
         assert_eq!(facts.size, "—");

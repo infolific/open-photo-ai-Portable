@@ -6,8 +6,8 @@
 //!   ([`ExportFormat`]), a [`FormatChoice`] that is one of them or Preserve, and what each can do
 //!   ([`capabilities`]).
 //! - [`mod@name`]: the name and the destination a source is exported under ([`name_for`], [`destination_for`]): the
-//!   prefix, the source's name, the suffix and the extension the format choice decides, inside the chosen folder or
-//!   beside the source. Pure: it touches no file and cannot fail, so it is cheap enough to ask on every keystroke.
+//!   prefix, the source's name, the suffix, the descriptor, the version and the extension the format choice decides,
+//!   inside the chosen folder or beside the source. Pure: it touches no file and cannot fail, so it is cheap enough to ask on every keystroke.
 //! - [`mod@claim`]: holding that destination while the file is written ([`claim()`]) — the first free numbered name
 //!   without overwriting, or a hidden name renamed over the destination on [`Claim::commit`] with it — and giving it
 //!   back when the write does not finish.
@@ -28,5 +28,5 @@ pub use claim::{Claim, claim};
 pub use format::{
     ExportFormat, ExportFormats, FormatCapability, FormatChoice, QualityRange, UnknownFormat, capabilities,
 };
-pub use name::{Named, Naming, destination_for, name_for};
+pub use name::{ENHANCED, FIRST_VERSION, Named, Naming, destination_for, file_name, name_for};
 pub use write::{WriteError, WriteOptions, Written, write};

@@ -116,7 +116,7 @@ pub fn destination(target: &Target, source: &Source) -> (PathBuf, ImageFormat) {
 /// written.
 ///
 /// Under a directory target, the destination's directory is created first. Without `overwrite` a file already there is
-/// kept and the result takes the first free `_1` … `_999` name beside it; with it, the file is replaced once the new
+/// kept and the result takes the first free numbered name beside it; with it, the file is replaced once the new
 /// one is complete. A write that does not finish leaves nothing behind.
 ///
 /// # Errors
@@ -254,29 +254,35 @@ mod tests {
     fn a_tree_is_mirrored_and_named_files_go_flat() {
         let target = directory("out", unaffixed(FormatChoice::Preserve));
 
-        assert_eq!(destination(&target, &found("photos", "photos/a.jpg")).0, Path::new("out/a.jpg"));
+        assert_eq!(destination(&target, &found("photos", "photos/a.jpg")).0, Path::new("out/a.enhanced.0.jpg"));
         assert_eq!(
             destination(&target, &found("photos", "photos/2024/summer/b.jpg")).0,
-            Path::new("out/2024/summer/b.jpg")
+            Path::new("out/2024/summer/b.enhanced.0.jpg")
         );
-        assert_eq!(destination(&target, &named("trips/2024/a.jpg")).0, Path::new("out/a.jpg"));
-        assert_eq!(destination(&target, &named("home/b.jpg")).0, Path::new("out/b.jpg"));
+        assert_eq!(destination(&target, &named("trips/2024/a.jpg")).0, Path::new("out/a.enhanced.0.jpg"));
+        assert_eq!(destination(&target, &named("home/b.jpg")).0, Path::new("out/b.enhanced.0.jpg"));
     }
 
     #[test]
-    fn the_input_directory_as_output_is_in_place() {
+    fn the_input_directory_as_output_writes_beside_the_source() {
         let target = directory("photos", unaffixed(FormatChoice::Preserve));
 
         let source = found("photos", "photos/2024/a.jpg");
-        assert_eq!(destination(&target, &source).0, source.path);
+        assert_eq!(destination(&target, &source).0, Path::new("photos/2024/a.enhanced.0.jpg"));
     }
 
     #[test]
     fn preserve_writes_each_source_as_its_own_format_and_raw_as_tiff() {
         let target = directory("out", unaffixed(FormatChoice::Preserve));
 
-        assert_eq!(destination(&target, &named("a.jpg")), (PathBuf::from("out/a.jpg"), ImageFormat::Jpeg));
-        assert_eq!(destination(&target, &named("b.nef")), (PathBuf::from("out/b.tiff"), ImageFormat::Tiff));
+        assert_eq!(
+            destination(&target, &named("a.jpg")),
+            (PathBuf::from("out/a.enhanced.0.jpg"), ImageFormat::Jpeg)
+        );
+        assert_eq!(
+            destination(&target, &named("b.nef")),
+            (PathBuf::from("out/b.enhanced.0.tiff"), ImageFormat::Tiff)
+        );
     }
 
     #[test]
@@ -286,7 +292,7 @@ mod tests {
 
         assert_eq!(
             destination(&target, &found("photos", "photos/2024/beach.jpg")),
-            (PathBuf::from("out/2024/new-beach-opai.webp"), ImageFormat::WebP)
+            (PathBuf::from("out/2024/new-beach-opai.enhanced.0.webp"), ImageFormat::WebP)
         );
     }
 

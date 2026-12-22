@@ -854,12 +854,12 @@ fn a_file_written_under_a_numbered_name_is_recorded_under_that_name(cx: &mut Tes
 
     answer(
         &scripted,
-        ExportOutcome::Exported { path: "/out/beach_1.png".into(), bytes: 2048, tiles: Vec::new() },
+        ExportOutcome::Exported { path: "/out/beach.enhanced.1.png".into(), bytes: 2048, tiles: Vec::new() },
         cx,
     );
 
-    assert!(recorded("/out/beach_1.png", cx), "the path written was not recorded");
-    assert!(!recorded("/out/beach.png", cx), "the name asked for was recorded");
+    assert!(recorded("/out/beach.enhanced.1.png", cx), "the path written was not recorded");
+    assert!(!recorded("/out/beach.enhanced.0.png", cx), "the name asked for was recorded");
 }
 
 #[gpui::test]
@@ -990,10 +990,10 @@ fn revealed(cx: &mut VisualTestContext) -> Vec<PathBuf> {
     cx.update(|_, cx| cx.try_global::<crate::export::written::TestRevealed>().map(|r| r.0.clone()).unwrap_or_default())
 }
 
-/// A batch of one written as `beach_1.png` in a real folder, ended: the folder's handle and the path written.
+/// A batch of one written as `beach.enhanced.1.png` in a real folder, ended: the folder's handle and the path written.
 fn written_on_disk(cx: &mut TestAppContext) -> (rust_sak::fs::TempDir, PathBuf, &mut VisualTestContext) {
     let dir = rust_sak::fs::mk_temp_dir("gui-export-reveal").unwrap();
-    let path = dir.path().join("beach_1.png");
+    let path = dir.path().join("beach.enhanced.1.png");
     std::fs::write(&path, b"written").unwrap();
     let (scripted, cx) = manual(&["/p/beach.jpg"], cx);
     open(cx);
@@ -1076,14 +1076,14 @@ fn the_summary_counts_the_files_ready_in_the_singular_and_the_plural(cx: &mut Te
 fn a_rows_name_follows_the_suffix_as_it_is_typed(cx: &mut TestAppContext) {
     let (_, cx) = frame(&["/p/beach.jpg"], cx);
     open(cx);
-    assert_eq!(names(cx), ["beach.png"]);
+    assert_eq!(names(cx), ["beach.enhanced.0.png"]);
 
     press("export-suffix", cx);
     cx.simulate_input("-opai");
     cx.run_until_parked();
 
     assert_eq!(choices(cx).suffix, "-opai", "the suffix was not remembered as it was typed");
-    assert_eq!(names(cx), ["beach-opai.png"]);
+    assert_eq!(names(cx), ["beach-opai.enhanced.0.png"]);
 }
 
 #[gpui::test]

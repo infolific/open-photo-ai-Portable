@@ -15,8 +15,8 @@ pub struct WriteOptions {
     /// The encoder quality, or `None` for the format's default — see
     /// [`recommended_encode_options`](crate::image::recommended_encode_options).
     pub quality: Option<f64>,
-    /// Replace a file already at the destination once the new one is complete, rather than numbering the result
-    /// `_1`, `_2`, … beside it.
+    /// Replace a file already at the destination once the new one is complete, rather than writing the result
+    /// under the next free numbered name, as [`claim`](super::claim()) numbers it.
     pub overwrite: bool,
     /// Create the destination's directory first where it is missing, rather than failing.
     pub create_parent: bool,
@@ -58,7 +58,7 @@ impl From<Cancelled> for WriteError {
 /// Writes `picture` to `destination` as `format`, at the library's recommended settings for it and `options`' quality.
 ///
 /// Without [`overwrite`](WriteOptions::overwrite) a file already there is kept and the result takes the first free
-/// `_1` … `_999` name beside it; with it, the file is replaced once the new one is complete. **A write that does not
+/// numbered name beside it; with it, the file is replaced once the new one is complete. **A write that does not
 /// finish leaves nothing behind**: the name claimed is given back, and a file being replaced is untouched.
 ///
 /// The filesystem work is done off the async runtime. Every failure is recorded once: a failed save where it happened,

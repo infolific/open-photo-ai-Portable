@@ -12,12 +12,33 @@ use std::path::{Path, PathBuf};
 
 use super::format::{ExportFormat, FormatChoice};
 
+/// The descriptor of an exported photograph: what the file holds, between its basename and its version.
+pub const ENHANCED: &str = "enhanced";
+
+/// The version a file is asked to be written as. A front end has no way to ask for another yet; [`claim`](super::claim())
+/// moves on to the next free one when a file already has it.
+pub const FIRST_VERSION: u32 = 0;
+
+/// `basename.descriptor.version.extension`, the form of every file name this application chooses.
+///
+/// ```
+/// use opai::export::file_name;
+///
+/// assert_eq!(file_name("photo", "mask", 0, "png"), "photo.mask.0.png");
+/// ```
+pub fn file_name(basename: impl Into<OsString>, descriptor: &str, version: u32, extension: &str) -> OsString {
+    let mut name = basename.into();
+    name.push(format!(".{descriptor}.{version}.{extension}"));
+
+    name
+}
+
 /// What decides the name of each file written: the affixes around the source's name, and the format choice.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Naming {
     /// Written before the source's name.
     pub prefix: String,
-    /// Written after the source's name, before the extension.
+    /// Written after the source's name, before the descriptor.
     pub suffix: String,
     /// The format to write, or Preserve.
     pub format: FormatChoice,
@@ -26,8 +47,8 @@ pub struct Naming {
 /// What a source is exported as.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Named {
-    /// The file name: the prefix, the source's name without its last extension, the suffix, a dot and
-    /// [`extension`](Self::extension).
+    /// The file name: the prefix, the source's name without its last extension, the suffix, then
+    /// [`ENHANCED`], [`FIRST_VERSION`] and [`extension`](Self::extension), as [`file_name`] joins them.
     pub name: OsString,
     /// The format the file is written in.
     pub format: ExportFormat,
@@ -49,7 +70,7 @@ pub struct Named {
 /// let naming = Naming { prefix: "new-".into(), suffix: "-opai".into(), format: FormatChoice::Preserve };
 /// let named = name_for(Path::new("/photos/shot.nef"), &naming);
 ///
-/// assert_eq!(named.name, "new-shot-opai.tiff");
+/// assert_eq!(named.name, "new-shot-opai.enhanced.0.tiff");
 /// assert_eq!(named.format, ExportFormat::Tiff);
 /// ```
 pub fn name_for(source: &Path, naming: &Naming) -> Named {
@@ -66,11 +87,10 @@ pub fn name_for(source: &Path, naming: &Naming) -> Named {
     };
 
     // `file_stem` removes only the last extension, so `2026.09.24 beach.jpg` keeps its other dots.
-    let mut name = OsString::from(file_name_part(&naming.prefix));
-    name.push(source.file_stem().unwrap_or_default());
-    name.push(file_name_part(&naming.suffix));
-    name.push(".");
-    name.push(&extension);
+    let mut basename = OsString::from(file_name_part(&naming.prefix));
+    basename.push(source.file_stem().unwrap_or_default());
+    basename.push(file_name_part(&naming.suffix));
+    let name = file_name(basename, ENHANCED, FIRST_VERSION, &extension);
 
     Named { name, format, extension }
 }
@@ -89,7 +109,7 @@ pub fn name_for(source: &Path, naming: &Naming) -> Named {
 ///
 /// let naming = Naming { prefix: "../".into(), suffix: "-v/2".into(), format: ExportFormat::Png.into() };
 ///
-/// assert_eq!(destination_for(Path::new("/photos/beach.jpg"), &naming, None).0, Path::new("/photos/..beach-v2.png"));
+/// assert_eq!(destination_for(Path::new("/photos/beach.jpg"), &naming, None).0, Path::new("/photos/..beach-v2.enhanced.0.png"));
 /// ```
 fn file_name_part(affix: &str) -> String {
     affix
@@ -110,7 +130,7 @@ fn file_name_part(affix: &str) -> String {
 ///
 /// let naming = Naming { prefix: String::new(), suffix: String::new(), format: ExportFormat::Png.into() };
 ///
-/// assert_eq!(destination_for(Path::new("/photos/beach.jpg"), &naming, None).0, Path::new("/photos/beach.png"));
+/// assert_eq!(destination_for(Path::new("/photos/beach.jpg"), &naming, None).0, Path::new("/photos/beach.enhanced.0.png"));
 /// ```
 pub fn destination_for(source: &Path, naming: &Naming, folder: Option<&Path>) -> (PathBuf, Named) {
     let named = name_for(source, naming);
@@ -158,7 +178,7 @@ mod tests {
         let named = name_for(Path::new("/photos/shot.nef"), &unaffixed(FormatChoice::Preserve));
 
         assert_eq!((named.format, named.extension.as_str()), (ExportFormat::Tiff, "tiff"));
-        assert_eq!(named.name, "shot.tiff");
+        assert_eq!(named.name, "shot.enhanced.0.tiff");
     }
 
     #[test]
@@ -166,7 +186,7 @@ mod tests {
         let named = name_for(Path::new("/photos/shot"), &unaffixed(FormatChoice::Preserve));
 
         assert_eq!((named.format, named.extension.as_str()), (ExportFormat::Tiff, "tiff"));
-        assert_eq!(named.name, "shot.tiff");
+        assert_eq!(named.name, "shot.enhanced.0.tiff");
     }
 
     #[test]
@@ -191,10 +211,10 @@ mod tests {
     fn the_affixes_go_around_the_name_and_the_file_goes_into_the_sources_directory() {
         let naming = naming("new-", "-opai", chosen(ExportFormat::Webp));
 
-        assert_eq!(name_for(Path::new("/photos/beach.jpg"), &naming).name, "new-beach-opai.webp");
+        assert_eq!(name_for(Path::new("/photos/beach.jpg"), &naming).name, "new-beach-opai.enhanced.0.webp");
         assert_eq!(
             destination_for(Path::new("/photos/beach.jpg"), &naming, None).0,
-            Path::new("/photos/new-beach-opai.webp")
+            Path::new("/photos/new-beach-opai.enhanced.0.webp")
         );
     }
 
@@ -203,7 +223,7 @@ mod tests {
         let (destination, _) =
             destination_for(Path::new("/photos/2026.09.24 beach.jpg"), &unaffixed(FormatChoice::Preserve), None);
 
-        assert_eq!(destination, Path::new("/photos/2026.09.24 beach.jpg"));
+        assert_eq!(destination, Path::new("/photos/2026.09.24 beach.enhanced.0.jpg"));
     }
 
     #[test]
@@ -214,21 +234,21 @@ mod tests {
             Some(Path::new("/exports")),
         );
 
-        assert_eq!(destination, Path::new("/exports/beach.png"));
+        assert_eq!(destination, Path::new("/exports/beach.enhanced.0.png"));
     }
 
     #[test]
     fn a_file_at_the_root_is_written_into_the_root() {
         let (destination, _) = destination_for(Path::new("/beach.jpg"), &unaffixed(chosen(ExportFormat::Png)), None);
 
-        assert_eq!(destination, Path::new("/beach.png"));
+        assert_eq!(destination, Path::new("/beach.enhanced.0.png"));
     }
 
     #[test]
     fn a_bare_name_with_no_folder_gives_a_bare_name() {
         let (destination, _) = destination_for(Path::new("beach.jpg"), &unaffixed(chosen(ExportFormat::Png)), None);
 
-        assert_eq!(destination, Path::new("beach.png"));
+        assert_eq!(destination, Path::new("beach.enhanced.0.png"));
     }
 
     #[cfg(windows)]
@@ -238,19 +258,19 @@ mod tests {
 
         assert_eq!(
             destination_for(Path::new(r"C:\Users\someone\beach.JPG"), &png, None).0.as_os_str(),
-            r"C:\Users\someone\beach.png"
+            r"C:\Users\someone\beach.enhanced.0.png"
         );
         assert_eq!(
             destination_for(Path::new(r"C:\Users\someone\beach.JPG"), &png, Some(Path::new(r"D:\Exports\")))
                 .0
                 .as_os_str(),
-            r"D:\Exports\beach.png"
+            r"D:\Exports\beach.enhanced.0.png"
         );
         assert_eq!(
             destination_for(Path::new(r"C:\Users\someone\beach.JPG"), &png, Some(Path::new(r"D:\Exports")))
                 .0
                 .as_os_str(),
-            r"D:\Exports\beach.png"
+            r"D:\Exports\beach.enhanced.0.png"
         );
     }
 
@@ -263,20 +283,20 @@ mod tests {
         let source = Path::new(OsStr::from_bytes(b"/photos/\xffbeach.jpg"));
         let (destination, named) = destination_for(source, &naming("new-", "", chosen(ExportFormat::Png)), None);
 
-        assert_eq!(named.name.as_bytes(), b"new-\xffbeach.png");
-        assert_eq!(destination.as_os_str().as_bytes(), b"/photos/new-\xffbeach.png");
+        assert_eq!(named.name.as_bytes(), b"new-\xffbeach.enhanced.0.png");
+        assert_eq!(destination.as_os_str().as_bytes(), b"/photos/new-\xffbeach.enhanced.0.png");
     }
 
     #[test]
     fn an_affix_cannot_leave_the_folder_or_make_the_name_absolute() {
         let folder = Path::new("/out");
         for (prefix, suffix, name) in [
-            ("../", "", "..beach.png"),
-            ("/", "", "beach.png"),
-            ("C:\\", "", "Cbeach.png"),
-            ("a/b-", "", "ab-beach.png"),
-            ("", "/../x", "beach..x.png"),
-            ("<new>", "|?*\"\t", "newbeach.png"),
+            ("../", "", "..beach.enhanced.0.png"),
+            ("/", "", "beach.enhanced.0.png"),
+            ("C:\\", "", "Cbeach.enhanced.0.png"),
+            ("a/b-", "", "ab-beach.enhanced.0.png"),
+            ("", "/../x", "beach..x.enhanced.0.png"),
+            ("<new>", "|?*\"\t", "newbeach.enhanced.0.png"),
         ] {
             let naming = naming(prefix, suffix, chosen(ExportFormat::Png));
             let (destination, _) = destination_for(Path::new("/p/beach.jpg"), &naming, Some(folder));

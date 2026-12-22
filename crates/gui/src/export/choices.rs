@@ -24,7 +24,7 @@ pub struct ExportChoices {
     /// Put in front of every file's name.
     #[serde(deserialize_with = "lenient_affix")]
     pub prefix: String,
-    /// Put after every file's name, before its extension.
+    /// Put after every file's name, before its descriptor and version.
     #[serde(deserialize_with = "lenient_affix")]
     pub suffix: String,
     /// The folder to write into, or `None` for the directory each source is in. A folder whose path is not UTF-8 is

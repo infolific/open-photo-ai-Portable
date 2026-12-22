@@ -341,8 +341,7 @@ pub struct Snapshot {
 ///
 /// A destination clashes when it is **another** queued file's source (overwriting it would destroy a photograph before,
 /// or after, it is exported) or a destination an earlier queued file already takes (the second would replace the
-/// first's export). A file whose destination is its own source does not clash: that is the in-place overwrite the
-/// option exists for. Files on disk outside the batch are not considered here: overwriting them is the option's job.
+/// first's export). Files on disk outside the batch are not considered here: overwriting them is the option's job.
 pub fn colliding(queue: &[PathBuf], naming: &Naming, folder: Option<&Path>) -> HashSet<PathBuf> {
     let sources: HashSet<&Path> = queue.iter().map(PathBuf::as_path).collect();
     let mut taken = HashSet::new();
@@ -604,7 +603,7 @@ mod tests {
 
         assert_eq!(request.format, ExportFormat::Webp);
         assert_eq!(request.quality, Some(70.0));
-        assert_eq!(request.destination, Path::new("/p/a.webp"));
+        assert_eq!(request.destination, Path::new("/p/a.enhanced.0.webp"));
     }
 
     #[test]
@@ -629,7 +628,7 @@ mod tests {
             &snapshot(ExportFormat::Png.into(), Some("/exports"), ExportQualities::default()),
         );
 
-        assert_eq!(request.destination, Path::new("/exports/beach.png"));
+        assert_eq!(request.destination, Path::new("/exports/beach.enhanced.0.png"));
     }
 
     #[test]
@@ -637,7 +636,7 @@ mod tests {
         let request = built("/p/shot.nef", &snapshot(FormatChoice::Preserve, None, ExportQualities::default()));
 
         assert_eq!(request.format, ExportFormat::Tiff);
-        assert_eq!(request.destination, Path::new("/p/shot.tiff"));
+        assert_eq!(request.destination, Path::new("/p/shot.enhanced.0.tiff"));
         assert_eq!(request.quality, None);
     }
 
@@ -689,15 +688,15 @@ mod tests {
 
     #[test]
     fn a_file_whose_export_would_replace_another_queued_source_is_numbered() {
-        // a.jpg exported as PNG would replace a.png before a.png is exported.
-        let numbered = colliding(&paths(&["/p/a.jpg", "/p/a.png"]), &naming(ExportFormat::Png.into()), None);
+        // An earlier export queued again: a.jpg exported as PNG would replace it before it is exported.
+        let numbered = colliding(&paths(&["/p/a.jpg", "/p/a.enhanced.0.png"]), &naming(ExportFormat::Png.into()), None);
 
         assert_eq!(numbered, HashSet::from([PathBuf::from("/p/a.jpg")]));
     }
 
     #[test]
     fn a_later_file_never_replaces_an_earlier_queued_source_either() {
-        let numbered = colliding(&paths(&["/p/a.png", "/p/a.jpg"]), &naming(ExportFormat::Png.into()), None);
+        let numbered = colliding(&paths(&["/p/a.enhanced.0.png", "/p/a.jpg"]), &naming(ExportFormat::Png.into()), None);
 
         assert_eq!(numbered, HashSet::from([PathBuf::from("/p/a.jpg")]));
     }
@@ -714,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_replacing_its_own_original_is_not_a_clash() {
+    fn files_named_apart_do_not_clash() {
         let numbered = colliding(&paths(&["/p/a.jpg", "/p/b.png"]), &naming(FormatChoice::Preserve), None);
 
         assert!(numbered.is_empty());

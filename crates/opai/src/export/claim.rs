@@ -5,12 +5,14 @@
 //!
 //! **Blocking**: it creates files. A front end with an async runtime to protect calls it on a blocking thread.
 
+use std::ffi::OsStr;
 use std::fs::OpenOptions;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// The highest number tried after the destination itself: `name_1.ext` up to `name_999.ext`. Also how many hidden
-/// names an overwriting claim tries beside the destination.
+/// How many numbers are tried after the destination itself: `photo.enhanced.1.png` up to `photo.enhanced.999.png`
+/// beside `photo.enhanced.0.png`, or `name_1.ext` up to `name_999.ext` beside a name without a version.
+/// Also how many hidden names an overwriting claim tries beside the destination.
 const LAST_NUMBER: u32 = 999;
 
 /// A destination this export may write to.
@@ -77,8 +79,9 @@ impl Drop for Claim {
 /// - **Overwriting:** the destination itself, whatever is there, but **not touched until [`Claim::commit`]**. The
 ///   export is written into a hidden name beside it, so an encode that fails halfway, or a stop, leaves the file it
 ///   would have replaced — possibly the photograph itself — exactly as it was.
-/// - **Not overwriting:** the destination if it is free, else `stem_1.ext`, `stem_2.ext` .. `stem_999.ext`,
-///   whichever is free first. A destination that is the source photograph's own file is simply taken.
+/// - **Not overwriting:** the destination if it is free, else the next versions of a `basename.descriptor.version.ext`
+///   name, or `stem_1.ext` .. `stem_999.ext` for any other name, whichever is free first. A destination that is the source
+///   photograph's own file is simply taken.
 ///
 /// Either way the name held is created empty and exclusively, so the filesystem decides a race and two claims can
 /// never hold one name. Not a temporary file from `rust_sak::fs`: those are created readable by their owner alone, and
@@ -88,7 +91,7 @@ impl Drop for Claim {
 ///
 /// - The filesystem's own error, at the first name tried, for anything other than a name being taken: a directory
 ///   that does not exist, or one this application may not write to. Probing a thousand names would not change it.
-/// - [`io::ErrorKind::AlreadyExists`], naming the destination, when every name up to `_999` is taken. Nothing is
+/// - [`io::ErrorKind::AlreadyExists`], naming the destination, when all 999 numbered names are taken. Nothing is
 ///   replaced: overwriting is only ever the user's choice.
 pub fn claim(requested: &Path, overwrite: bool) -> io::Result<Claim> {
     if overwrite {
@@ -108,7 +111,7 @@ pub fn claim(requested: &Path, overwrite: bool) -> io::Result<Claim> {
         Some(path) => Ok(Claim { destination: path.clone(), placeholder: path, committed: false }),
         None => Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!("`{}` and every numbered name up to _{LAST_NUMBER} beside it already exist", requested.display()),
+            format!("`{}` and the {LAST_NUMBER} numbered names after it already exist", requested.display()),
         )),
     }
 }
@@ -127,11 +130,23 @@ fn create_first_free(candidates: impl IntoIterator<Item = PathBuf>) -> io::Resul
     Ok(None)
 }
 
-/// `requested` with `_n` added before its extension: `photo.png` becomes `photo_1.png`, and `photo` becomes
-/// `photo_1`.
+/// The `n`th name after `requested`. A `basename.descriptor.version.ext` name has its version raised by `n`, so
+/// `photo.enhanced.0.png` becomes `photo.enhanced.1.png`. Any other, which only a user typing a file name asks for, has
+/// `_n` added before its extension: `photo.png` becomes `photo_1.png`, and `photo` becomes `photo_1`.
 fn numbered(requested: &Path, n: u32) -> PathBuf {
-    let mut name = requested.file_stem().unwrap_or_default().to_os_string();
-    name.push(format!("_{n}"));
+    let stem = Path::new(requested.file_stem().unwrap_or_default());
+    let mut name = match version(stem) {
+        Some((unversioned, version)) => {
+            let mut name = unversioned.to_os_string();
+            name.push(format!(".{}", version.saturating_add(n)));
+            name
+        }
+        None => {
+            let mut name = stem.as_os_str().to_os_string();
+            name.push(format!("_{n}"));
+            name
+        }
+    };
 
     if let Some(extension) = requested.extension() {
         name.push(".");
@@ -139,6 +154,21 @@ fn numbered(requested: &Path, n: u32) -> PathBuf {
     }
 
     requested.with_file_name(name)
+}
+
+/// `stem` taken apart as `basename.descriptor` and its version, or `None` where it is not of that form.
+fn version(stem: &Path) -> Option<(&OsStr, u32)> {
+    let unversioned = stem.file_stem()?;
+    // The descriptor: without one, the number is part of a name such as `beach.2`.
+    Path::new(unversioned).extension()?;
+    let version = stem.extension()?.to_str()?;
+
+    // Only digits: `parse` alone would also take `+1`.
+    version
+        .bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then(|| version.parse().ok())?
+        .map(|version| (unversioned, version))
 }
 
 /// A hidden name beside `requested` for an overwrite to be written through: `photo.png` becomes
@@ -194,6 +224,30 @@ mod tests {
         }
 
         assert_eq!(claim(&requested, false).expect("free").path(), dir.path().join("photo-opai_3.png"));
+    }
+
+    #[test]
+    fn a_taken_versioned_name_moves_on_to_the_next_free_version() {
+        let dir = tempfile::tempdir().expect("a temporary directory");
+        let requested = dir.path().join("photo.enhanced.0.png");
+        for name in ["photo.enhanced.0.png", "photo.enhanced.1.png"] {
+            std::fs::write(dir.path().join(name), b"taken").expect("writable");
+        }
+
+        assert_eq!(claim(&requested, false).expect("free").path(), dir.path().join("photo.enhanced.2.png"));
+    }
+
+    #[test]
+    fn only_a_name_with_a_descriptor_and_a_version_has_its_version_raised() {
+        for (requested, expected) in [
+            ("photo.mask.0.png", "photo.mask.1.png"),
+            ("2026.09.24 beach.enhanced.9.jpg", "2026.09.24 beach.enhanced.10.jpg"),
+            ("beach.2.png", "beach.2_1.png"),
+            ("photo.mask.v0.png", "photo.mask.v0_1.png"),
+            ("photo.mask.+1.png", "photo.mask.+1_1.png"),
+        ] {
+            assert_eq!(numbered(Path::new(requested), 1), Path::new(expected), "{requested}");
+        }
     }
 
     #[test]
